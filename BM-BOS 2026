@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+      body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+      .container { max-width: 800px; margin-top: 50px; }
+      .card { border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+      .header-title { color: #2c3e50; font-weight: bold; margin-bottom: 30px; text-align: center; }
+      .btn-kec { padding: 20px; font-size: 1.2rem; font-weight: 600; border-radius: 12px; transition: 0.3s; }
+      .btn-marioriawa { background-color: #0d6efd; color: white; }
+      .btn-marioriwawo { background-color: #198754; color: white; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+
+    <div class="container">
+      <h2 class="header-title">BELANJA MODAL BOS 2026</h2>
+
+      <div id="pilihKecamatan" class="row g-3">
+        <div class="col-md-6">
+          <button onclick="selectKec('MARIORIAWA')" class="btn btn-kec btn-marioriawa w-100">
+            Kec. MARIORIAWA<br><small style="font-size: 0.8rem; opacity: 0.8;">36 Sekolah</small>
+          </button>
+        </div>
+        <div class="col-md-6">
+          <button onclick="selectKec('MARIORIWAWO')" class="btn btn-kec btn-marioriwawo w-100">
+            Kec. MARIORIWAWO<br><small style="font-size: 0.8rem; opacity: 0.8;">59 Sekolah</small>
+          </button>
+        </div>
+      </div>
+
+      <div id="formSection" class="card hidden">
+        <div class="card-body p-4">
+          <h4 id="kecSelectedLabel" class="text-primary mb-4 text-center"></h4>
+          <form id="mainForm">
+            <div class="mb-3">
+              <label class="form-label">Pilih Sekolah</label>
+              <select class="form-select" id="listSekolah" name="namaSekolah" required></select>
+            </div>
+            
+            <hr>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Nama Barang</label>
+                <input type="text" class="form-control" name="namaBarang" required>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Merek/Tipe</label>
+                <input type="text" class="form-control" name="merek">
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Jumlah</label>
+                <input type="number" class="form-control" name="jumlah" id="qty" oninput="calcTotal()">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Satuan</label>
+                <input type="text" class="form-control" name="satuan" placeholder="Misal: Buah">
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Harga Satuan</label>
+                <input type="number" class="form-control" name="harga" id="price" oninput="calcTotal()">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Total Harga</label>
+              <input type="text" class="form-control bg-light" id="total" readonly>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Keterangan</label>
+              <textarea class="form-control" name="keterangan" rows="2"></textarea>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+              <button type="button" onclick="goBack()" class="btn btn-secondary">Kembali</button>
+              <button type="submit" class="btn btn-primary px-5">Simpan Data</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function selectKec(kec) {
+        document.getElementById('pilihKecamatan').classList.add('hidden');
+        document.getElementById('formSection').classList.remove('hidden');
+        document.getElementById('kecSelectedLabel').innerText = "Input Data: Kecamatan " + kec;
+        
+        // Ambil data sekolah dari server
+        google.script.run.withSuccessHandler(function(sekolahList) {
+          let dropdown = document.getElementById('listSekolah');
+          dropdown.innerHTML = '<option value="">-- Pilih Sekolah --</option>';
+          sekolahList.forEach(s => {
+            let opt = document.createElement('option');
+            opt.value = s;
+            opt.innerHTML = s;
+            dropdown.appendChild(opt);
+          });
+        }).getSchools(kec);
+      }
+
+      function goBack() {
+        document.getElementById('pilihKecamatan').classList.remove('hidden');
+        document.getElementById('formSection').classList.add('hidden');
+        document.getElementById('mainForm').reset();
+      }
+
+      function calcTotal() {
+        const q = document.getElementById('qty').value || 0;
+        const p = document.getElementById('price').value || 0;
+        document.getElementById('total').value = (q * p).toLocaleString('id-ID');
+      }
+
+      document.getElementById('mainForm').onsubmit = function(e) {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.innerText = "Mengirim...";
+        
+        google.script.run.withSuccessHandler(function(res) {
+          alert(res);
+          e.target.reset();
+          btn.disabled = false;
+          btn.innerText = "Simpan Data";
+        }).processForm(this);
+      };
+    </script>
+  </body>
+</html>
